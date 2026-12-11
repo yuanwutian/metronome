@@ -4,6 +4,11 @@ import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -67,6 +72,12 @@ private val CardColor = Color(0xFF1A1C22)
 private val AccentColor = Color(0xFFFFC23C)
 private val TextDim = Color(0xFF8A8F9A)
 
+// ---------------------------------------------------------------- 启动画面
+/** 启动画面停留时长（毫秒），之后开始淡出。 */
+private const val SPLASH_HOLD_MS = 800L
+/** 淡出时长（毫秒）。 */
+private const val SPLASH_FADE_MS = 450
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -74,7 +85,7 @@ class MainActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setContent {
             MetronomeTheme {
-                MetronomeScreen()
+                MetronomeApp()
             }
         }
     }
@@ -103,6 +114,47 @@ private val Meters = listOf(
     Meter(4, "4/4"),
     Meter(6, "6/8", secondary = 3)
 )
+
+@Composable
+fun MetronomeApp() {
+    var splashVisible by remember { mutableStateOf(true) }
+
+    LaunchedEffect(Unit) {
+        delay(SPLASH_HOLD_MS)
+        splashVisible = false
+    }
+
+    Box(Modifier.fillMaxSize().background(BgColor)) {
+        MetronomeScreen()
+
+        // 启动画面：停留 SPLASH_HOLD_MS 后淡出，露出主界面。
+        // 上层盖着，期间吞掉点击，避免淡出过程中误触到下面的按钮。
+        AnimatedVisibility(
+            visible = splashVisible,
+            enter = EnterTransition.None,
+            exit = fadeOut(tween(SPLASH_FADE_MS, easing = LinearEasing))
+        ) {
+            SplashWallpaper()
+        }
+    }
+}
+
+/**
+ * 启动画面的占位层。目前是纯白，之后换成壁纸图：
+ * 把 background 换成 Image(painterResource(R.drawable.splash), contentScale = ContentScale.Crop) 即可。
+ */
+@Composable
+private fun SplashWallpaper() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.White)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null
+            ) {}
+    )
+}
 
 @Composable
 fun MetronomeScreen() {
